@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Course, DailyWordCount, Progress } from '../types'
 import { Mascot } from '../components/Mascot'
 import { fetchMailStatus, fetchTodayWords, sendDailyEmailNow, subscribeEmail, type DailyWord } from '../lib/api'
+import { pickLocalDailyWords } from '../lib/dailyLocal'
+import { isNativeApp } from '../lib/native'
 
 const COUNTS: DailyWordCount[] = [5, 8, 10]
 
@@ -29,8 +31,8 @@ export function ProfileScreen({ course, progress, onSaveEmail }: Props) {
       .catch(() => setMailConfigured(false))
     fetchTodayWords(progress.dailyWordCount)
       .then((data) => setTodayWords(data.words))
-      .catch(() => setTodayWords([]))
-  }, [progress.dailyWordCount])
+      .catch(() => setTodayWords(pickLocalDailyWords(course, progress.dailyWordCount, progress.wordStats)))
+  }, [course, progress.dailyWordCount, progress.wordStats])
 
   async function save() {
     setBusy(true)
@@ -52,7 +54,14 @@ export function ProfileScreen({ course, progress, onSaveEmail }: Props) {
         setStatus('E-posta adresi boş bırakıldı.')
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Kaydedilemedi')
+      setTodayWords(pickLocalDailyWords(course, count, progress.wordStats))
+      setStatus(
+        isNativeApp()
+          ? 'Telefonda bugünün kelimeleri uygulamada gösterilir. Mail gönderimi için ayrı bir sunucu gerekir.'
+          : error instanceof Error
+            ? error.message
+            : 'Kaydedilemedi',
+      )
     } finally {
       setBusy(false)
     }
@@ -84,7 +93,14 @@ export function ProfileScreen({ course, progress, onSaveEmail }: Props) {
         setPreview(`/api/outbox/${key}-${email.trim().toLowerCase().replace(/[^a-z0-9._-]/gi, '_')}.html`)
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Gönderilemedi')
+      setTodayWords(pickLocalDailyWords(course, count, progress.wordStats))
+      setStatus(
+        isNativeApp()
+          ? 'Mail sunucusuna ulaşılamadı. Bugünün kelimeleri aşağıda duruyor.'
+          : error instanceof Error
+            ? error.message
+            : 'Gönderilemedi',
+      )
     } finally {
       setBusy(false)
     }
@@ -160,9 +176,11 @@ export function ProfileScreen({ course, progress, onSaveEmail }: Props) {
           ))}
         </div>
         <p className="mail-note">
-          {mailConfigured
-            ? 'Mail sunucusu hazır. Kayıtlı adrese her sabah liste gider.'
-            : 'Gerçek gelen kutusu için .env içine SMTP bilgisi gerekir. Şimdilik liste önizlemesi oluşur.'}
+          {isNativeApp()
+            ? 'Telefonda bugünün kelimeleri burada görünür. Mail gönderimi için ayrı bir sunucu gerekir.'
+            : mailConfigured
+              ? 'Mail sunucusu hazır. Kayıtlı adrese her sabah liste gider.'
+              : 'Gerçek gelen kutusu için .env içine SMTP bilgisi gerekir. Şimdilik liste önizlemesi oluşur.'}
         </p>
         <div className="mail-actions">
           <button type="button" className="btn primary" disabled={busy} onClick={save}>

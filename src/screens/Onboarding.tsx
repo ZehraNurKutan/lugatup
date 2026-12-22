@@ -20,7 +20,11 @@ export function Onboarding({ onDone }: Props) {
 
   return (
     <div className="onboarding">
-      <Mascot mood={step === 0 ? 'cheer' : 'happy'} size={140} />
+      {step === 0 ? (
+        <img className="cover-photo" src="./cover.png" alt="Yeni Lügat kapak" />
+      ) : (
+        <Mascot mood="happy" size={140} />
+      )}
       {step === 0 ? (
         <>
           <h1>LugatUp’a hoş geldin</h1>

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { BottomNav } from './components/BottomNav'
-import { SideNav } from './components/SideNav'
 import { TopBar } from './components/TopBar'
 import { buildCourse, lessonWords } from './lib/course'
 import { buildLessonExercises, buildPracticeExercises, weakWordIds } from './lib/exercises'
@@ -40,7 +39,7 @@ export default function App() {
   const [result, setResult] = useState<LessonResult | null>(null)
 
   useEffect(() => {
-    fetch('/data/words.json')
+    fetch('./data/words.json')
       .then((res) => {
         if (!res.ok) throw new Error('Kelime listesi yüklenemedi')
         return res.json() as Promise<Word[]>
@@ -101,7 +100,12 @@ export default function App() {
   }
 
   if (!course) {
-    return <div className="boot-screen">LugatUp hazırlanıyor…</div>
+    return (
+      <div className="boot-screen cover-boot">
+        <img className="cover-photo" src="./cover.png" alt="Yeni Lügat kapak" />
+        <p>LugatUp hazırlanıyor…</p>
+      </div>
+    )
   }
 
   if (!progress.onboarded) {
@@ -183,7 +187,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <SideNav tab={tab} onChange={setTab} />
       <div className="app-main">
         <TopBar progress={progress} />
         <main className="app-content">

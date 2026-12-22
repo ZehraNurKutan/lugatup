@@ -3,10 +3,11 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: './',
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8787',
+      '/api': `http://127.0.0.1:${process.env.MAIL_PORT || 8787}`,
     },
   },
 })

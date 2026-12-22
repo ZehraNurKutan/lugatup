@@ -1,6 +1,8 @@
 # LugatUp
 
-Duolingo temposunda eski kelimeleri öğreten web uygulaması. Kelime kaynağı `data/kelime_anlam_duzeltilmis.json` dosyasıdır.
+Duolingo temposunda eski kelimeleri öğreten mobil uygulama. Kelime kaynağı `data/kelime_anlam_duzeltilmis.json` dosyasıdır.
+
+Uygulama Android ve iPhone için Capacitor ile paketlenir. Mağaza adımları `STORE.md` içindedir.
 
 ## Özellikler
 
@@ -9,8 +11,8 @@ Duolingo temposunda eski kelimeleri öğreten web uygulaması. Kelime kaynağı 
 - Can, XP, seri, elmas ve günlük hedef
 - Zayıf kelimeler için pratik
 - Aranabilir sözlük
-- İlerleme tarayıcıda saklanır
-- Günlük ezber kelimeleri kayıtlı e-posta adresine gönderilir
+- İlerleme cihazda saklanır
+- Günlük ezber kelimeleri profilde görünür; mail için isteğe bağlı sunucu vardır
 
 ## Kurulum
 
@@ -20,7 +22,22 @@ npm run prepare-data
 npm run dev
 ```
 
-Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır. `npm run dev` hem arayüzü hem de günlük mail sunucusunu başlatır.
+Geliştirme sırasında arayüz tarayıcıda da açılır. Asıl hedef telefon uygulamasıdır.
+
+## Mobil derleme
+
+```bash
+npm run build:mobile
+```
+
+Android debug APK:
+
+```bash
+cd android
+.\gradlew.bat assembleDebug
+```
+
+iOS projesi bu klasörde durur; derlemek için Mac ve Xcode gerekir.
 
 ## Günlük e-posta
 
@@ -29,7 +46,7 @@ Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır. `npm ru
 3. Profil veya karşılama ekranından e-posta adresini kaydet.
 4. Sunucu her gün `DAILY_EMAIL_HOUR` saatinden sonra listeyi gönderir.
 
-SMTP yoksa uygulama listeyi hazırlar ve önizleme üretir; gerçek gelen kutusuna düşmesi için SMTP gerekir.
+Telefonda mail sunucusu yoksa bugünün kelimeleri uygulama içinde gösterilir.
 
 ## Veri
 
@@ -38,5 +55,7 @@ Ham sözlük `data/kelime_anlam_duzeltilmis.json` içindedir. `npm run prepare-d
 ## Komutlar
 
 - `npm run dev` geliştirme sunucusu
-- `npm run build` üretim derlemesi
-- `npm run preview` derlemeyi önizleme
+- `npm run build` web derlemesi
+- `npm run build:mobile` derle ve native projelere kopyala
+- `npm run android` Android Studio'yu aç
+- `npm run ios` Xcode'u aç
