@@ -13,37 +13,47 @@ export function buildCourse(words: Word[]): Course {
 
   let lessonIndex = 0
   let unitIndex = 0
+  const grouped = new Map<string, Word[]>()
+  for (const word of words) {
+    const list = grouped.get(word.harf) ?? []
+    list.push(word)
+    grouped.set(word.harf, list)
+  }
 
-  for (let i = 0; i < words.length; i += WORDS_PER_LESSON) {
-    const slice = words.slice(i, i + WORDS_PER_LESSON)
-    if (slice.length < 4) break
+  for (const section of sectionLetterOrder([...grouped.keys()])) {
+    const sectionWords = grouped.get(section) ?? []
+    if (sectionWords.length === 0) continue
+    sections.push(section)
 
-    const section = slice[0].harf
-    if (!sections.includes(section)) sections.push(section)
+    let sectionLessonCount = 0
+    for (let i = 0; i < sectionWords.length; i += WORDS_PER_LESSON) {
+      const slice = sectionWords.slice(i, i + WORDS_PER_LESSON)
+      if (slice.length === 0) break
 
-    const unitSlot = Math.floor(lessonIndex / LESSONS_PER_UNIT)
-    const unitId = `u${unitSlot + 1}`
-    if (!units[unitSlot]) {
-      unitIndex = unitSlot + 1
-      units[unitSlot] = {
-        id: unitId,
-        section,
-        index: unitIndex,
-        title: `${section} · Ünite ${unitIndex}`,
-        lessonIds: [],
+      if (sectionLessonCount % LESSONS_PER_UNIT === 0) {
+        unitIndex += 1
+        units.push({
+          id: `u${unitIndex}`,
+          section,
+          index: unitIndex,
+          title: `${section} · Ünite ${unitIndex}`,
+          lessonIds: [],
+        })
       }
-    }
 
-    lessonIndex += 1
-    const lesson: Lesson = {
-      id: `l${lessonIndex}`,
-      unitId,
-      index: lessonIndex,
-      title: slice[0].kelime,
-      wordIds: slice.map((w) => w.id),
+      lessonIndex += 1
+      sectionLessonCount += 1
+      const unit = units[units.length - 1]
+      const lesson: Lesson = {
+        id: `l${lessonIndex}`,
+        unitId: unit.id,
+        index: lessonIndex,
+        title: slice[0].kelime,
+        wordIds: slice.map((w) => w.id),
+      }
+      lessons.push(lesson)
+      unit.lessonIds.push(lesson.id)
     }
-    lessons.push(lesson)
-    units[unitSlot].lessonIds.push(lesson.id)
   }
 
   const lessonMap: Record<string, Lesson> = {}
@@ -57,6 +67,37 @@ export function buildCourse(words: Word[]): Course {
 export function nextLessonId(course: Course, completed: string[]): string | null {
   const done = new Set(completed)
   return course.lessons.find((lesson) => !done.has(lesson.id))?.id ?? null
+}
+
+export function sectionLetterOrder(sections: string[]): string[] {
+  const order = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVWXYZ'.split('')
+  return [...sections].sort((a, b) => {
+    const ai = order.indexOf(a)
+    const bi = order.indexOf(b)
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+  })
+}
+
+export function firstLessonIdOfSection(course: Course, section: string): string | null {
+  return course.units.find((unit) => unit.section === section)?.lessonIds[0] ?? null
+}
+
+export function nextLessonIdInSection(course: Course, section: string, completed: string[]): string | null {
+  const done = new Set(completed)
+  for (const unit of course.units) {
+    if (unit.section !== section) continue
+    const next = unit.lessonIds.find((id) => !done.has(id))
+    if (next) return next
+  }
+  return null
+}
+
+export function isLessonUnlocked(course: Course, lesson: Lesson, completed: string[]): boolean {
+  if (completed.includes(lesson.id)) return true
+  const firstId = firstLessonIdOfSection(course, course.unitMap[lesson.unitId].section)
+  if (lesson.id === firstId) return true
+  const previous = course.lessons[lesson.index - 2]
+  return Boolean(previous && completed.includes(previous.id))
 }
 
 export function lessonWords(course: Course, lesson: Lesson): Word[] {

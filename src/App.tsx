@@ -13,6 +13,7 @@ import { LessonScreen } from './screens/LessonScreen'
 import { Onboarding } from './screens/Onboarding'
 import { PracticeScreen } from './screens/PracticeScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
+import { subscribeEmail } from './lib/api'
 import {
   applyStudyRewards,
   loadProgress,
@@ -21,8 +22,9 @@ import {
   restoreHeartWithGems,
   saveProgress,
   setDailyGoal,
+  setEmailPrefs,
 } from './store/progress'
-import type { Course, DailyGoal, Exercise, LessonResult, Progress, TabId, Word } from './types'
+import type { Course, DailyGoal, DailyWordCount, Exercise, LessonResult, Progress, TabId, Word } from './types'
 
 type Mode = 'home' | 'lesson' | 'complete' | 'fail'
 
@@ -105,8 +107,22 @@ export default function App() {
   if (!progress.onboarded) {
     return (
       <Onboarding
-        onDone={(goal: DailyGoal) => {
-          update(setDailyGoal(progress, goal))
+        onDone={(goal: DailyGoal, email: string) => {
+          const next = setEmailPrefs(setDailyGoal(progress, goal), {
+            email,
+            emailEnabled: Boolean(email),
+            dailyWordCount: 8,
+          })
+          update(next)
+          if (email) {
+            subscribeEmail({
+              email,
+              enabled: true,
+              wordCount: 8,
+              wordStats: next.wordStats,
+              completedLessons: next.completedLessons,
+            }).catch(() => undefined)
+          }
         }}
       />
     )
@@ -178,7 +194,15 @@ export default function App() {
             <PracticeScreen course={course} progress={progress} onStart={startPractice} />
           )}
           {tab === 'dictionary' && <DictionaryScreen course={course} />}
-          {tab === 'profile' && <ProfileScreen course={course} progress={progress} />}
+          {tab === 'profile' && (
+            <ProfileScreen
+              course={course}
+              progress={progress}
+              onSaveEmail={(prefs: { email: string; emailEnabled: boolean; dailyWordCount: DailyWordCount }) => {
+                update(setEmailPrefs(progress, prefs))
+              }}
+            />
+          )}
         </main>
         <BottomNav tab={tab} onChange={setTab} />
       </div>

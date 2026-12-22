@@ -240,11 +240,16 @@ h2 { font-size: 24px; line-height: 1.25; }
   font-size: 12px;
 }
 
-.letter-row {
+.letter-row,
+.letter-grid {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+}
+
+.section-hint {
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .letter-chip {
@@ -518,6 +523,27 @@ h2 { font-size: 24px; line-height: 1.25; }
   box-shadow: none;
 }
 .dict-card p { margin-top: 6px; }
+
+.mail-card {
+  background: white;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.mail-card p { color: var(--muted); }
+.toggle-row, .count-row, .mail-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.toggle-row { font-weight: 800; }
+.mail-note, .mail-status { font-weight: 700; }
+.preview-link { color: var(--blue); font-weight: 800; }
+.today-list { display: grid; gap: 10px; }
+.onboarding .type-input { width: min(360px, 100%); }
 
 .fab-start {
   display: none;

@@ -10,12 +10,13 @@ const GOALS: { value: DailyGoal; label: string; hint: string }[] = [
 ]
 
 type Props = {
-  onDone: (goal: DailyGoal) => void
+  onDone: (goal: DailyGoal, email: string) => void
 }
 
 export function Onboarding({ onDone }: Props) {
   const [step, setStep] = useState(0)
   const [goal, setGoal] = useState<DailyGoal>(20)
+  const [email, setEmail] = useState('')
 
   return (
     <div className="onboarding">
@@ -28,7 +29,7 @@ export function Onboarding({ onDone }: Props) {
             Başla
           </button>
         </>
-      ) : (
+      ) : step === 1 ? (
         <>
           <h1>Günlük hedefin ne olsun?</h1>
           <p>Her gün küçük bir hedef, uzun bir seri demektir.</p>
@@ -45,8 +46,23 @@ export function Onboarding({ onDone }: Props) {
               </button>
             ))}
           </div>
-          <button type="button" className="btn primary wide" onClick={() => onDone(goal)}>
-            Hedefi kaydet
+          <button type="button" className="btn primary wide" onClick={() => setStep(2)}>
+            Devam
+          </button>
+        </>
+      ) : (
+        <>
+          <h1>Günlük kelimeler mailine gelsin</h1>
+          <p>Her sabah ezber listen e-posta adresine düşer. İstersen şimdilik atlayabilirsin.</p>
+          <input
+            className="type-input"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="ornek@mail.com"
+          />
+          <button type="button" className="btn primary wide" onClick={() => onDone(goal, email.trim())}>
+            {email.trim() ? 'Kaydet ve başla' : 'Şimdilik atla'}
           </button>
         </>
       )}

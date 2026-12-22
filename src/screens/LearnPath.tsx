@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { Course, Progress } from '../types'
-import { nextLessonId, unitProgress } from '../lib/course'
+import {
+  isLessonUnlocked,
+  nextLessonIdInSection,
+  sectionLetterOrder,
+  unitProgress,
+} from '../lib/course'
 import { IconLock, IconStar } from '../components/Icons'
 import { Mascot } from '../components/Mascot'
 
@@ -11,20 +16,15 @@ type Props = {
 }
 
 export function LearnPath({ course, progress, onStart }: Props) {
-  const currentId = nextLessonId(course, progress.completedLessons)
-  const currentLesson = currentId ? course.lessonMap[currentId] : course.lessons[course.lessons.length - 1]
-  const currentUnit = currentLesson ? course.unitMap[currentLesson.unitId] : course.units[0]
-  const [section, setSection] = useState(currentUnit?.section ?? course.sections[0])
+  const letters = useMemo(() => sectionLetterOrder(course.sections), [course.sections])
+  const [section, setSection] = useState(letters[0] ?? 'A')
 
   const units = useMemo(
     () => course.units.filter((unit) => unit.section === section),
     [course.units, section],
   )
-  const letters = useMemo(() => {
-    const order = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('')
-    return [...course.sections].sort((a, b) => order.indexOf(a) - order.indexOf(b))
-  }, [course.sections])
-
+  const sectionNextId = nextLessonIdInSection(course, section, progress.completedLessons)
+  const sectionWordCount = course.words.filter((word) => word.harf === section).length
   const completedCount = progress.completedLessons.length
   const total = course.lessons.length
 
@@ -35,13 +35,14 @@ export function LearnPath({ course, progress, onStart }: Props) {
           <p className="eyebrow">Sözlük yolu</p>
           <h1>{section} harfi</h1>
           <p>
-            {completedCount} / {total} ders tamamlandı
+            {sectionWordCount} kelime · {completedCount} / {total} ders tamamlandı
           </p>
         </div>
         <Mascot mood="happy" size={92} />
       </div>
 
-      <div className="letter-row">
+      <p className="section-hint">Tüm harfler açık. Bir harf seçerek o bölümün derslerine geçebilirsin.</p>
+      <div className="letter-grid">
         {letters.map((letter) => (
           <button
             key={letter}
@@ -54,13 +55,15 @@ export function LearnPath({ course, progress, onStart }: Props) {
         ))}
       </div>
 
-      {units.map((unit) => {
+      {units.map((unit, unitIndex) => {
         const ratio = unitProgress(unit, progress.completedLessons)
         return (
           <section key={unit.id} className="unit-block">
             <div className="unit-banner">
               <div>
-                <strong>{unit.title}</strong>
+                <strong>
+                  {unit.section} · Ünite {unitIndex + 1}
+                </strong>
                 <span>{Math.round(ratio * 100)}% tamam</span>
               </div>
               <div className="unit-meter">
@@ -71,11 +74,8 @@ export function LearnPath({ course, progress, onStart }: Props) {
               {unit.lessonIds.map((lessonId, idx) => {
                 const lesson = course.lessonMap[lessonId]
                 const done = progress.completedLessons.includes(lessonId)
-                const unlocked =
-                  done ||
-                  lessonId === currentId ||
-                  progress.completedLessons.includes(course.lessons[lesson.index - 2]?.id ?? '')
-                const current = lessonId === currentId
+                const unlocked = isLessonUnlocked(course, lesson, progress.completedLessons)
+                const current = lessonId === sectionNextId
                 const offset = idx % 2 === 0 ? 'left' : 'right'
                 return (
                   <div key={lessonId} className={`node-wrap ${offset}`}>
@@ -85,10 +85,10 @@ export function LearnPath({ course, progress, onStart }: Props) {
                       disabled={!unlocked}
                       onClick={() => unlocked && onStart(lessonId)}
                     >
-                      {done ? <IconStar /> : unlocked ? lesson.index : <IconLock />}
+                      {done ? <IconStar /> : unlocked ? idx + 1 : <IconLock />}
                     </button>
                     <span className="node-label">{lesson.title}</span>
-                    {current && (
+                    {current && unlocked && (
                       <button type="button" className="btn primary start-bubble" onClick={() => onStart(lessonId)}>
                         Başla
                       </button>

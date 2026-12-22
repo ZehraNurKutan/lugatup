@@ -1,4 +1,4 @@
-import type { DailyGoal, Progress, WordStat } from '../types'
+import type { DailyGoal, DailyWordCount, Progress, WordStat } from '../types'
 import { todayKey, yesterdayKey } from '../lib/normalize'
 
 const KEY = 'lugatup-progress'
@@ -20,6 +20,9 @@ export function defaultProgress(): Progress {
     completedLessons: [],
     wordStats: {},
     currentLessonId: null,
+    email: '',
+    emailEnabled: false,
+    dailyWordCount: 8,
   }
 }
 
@@ -60,6 +63,13 @@ export function saveProgress(progress: Progress) {
 
 export function setDailyGoal(progress: Progress, dailyGoal: DailyGoal): Progress {
   return { ...progress, dailyGoal, onboarded: true }
+}
+
+export function setEmailPrefs(
+  progress: Progress,
+  prefs: { email: string; emailEnabled: boolean; dailyWordCount: DailyWordCount },
+): Progress {
+  return { ...progress, ...prefs }
 }
 
 function bumpStat(stats: Record<string, WordStat>, wordId: string, correct: boolean): Record<string, WordStat> {

@@ -9,6 +9,7 @@ export type Word = {
 export type TabId = 'learn' | 'practice' | 'dictionary' | 'profile'
 
 export type DailyGoal = 10 | 20 | 30 | 50
+export type DailyWordCount = 5 | 8 | 10
 
 export type WordStat = {
   seen: number
@@ -30,6 +31,9 @@ export type Progress = {
   completedLessons: string[]
   wordStats: Record<string, WordStat>
   currentLessonId: string | null
+  email: string
+  emailEnabled: boolean
+  dailyWordCount: DailyWordCount
 }
 
 export type Lesson = {

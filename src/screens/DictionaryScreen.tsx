@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Course } from '../types'
+import { sectionLetterOrder } from '../lib/course'
 import { speakTurkish } from '../lib/speech'
 import { IconSpeaker } from '../components/Icons'
 
@@ -11,10 +12,7 @@ export function DictionaryScreen({ course }: Props) {
   const [query, setQuery] = useState('')
   const [letter, setLetter] = useState('Tümü')
 
-  const letters = useMemo(() => {
-    const order = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('')
-    return [...course.sections].sort((a, b) => order.indexOf(a) - order.indexOf(b))
-  }, [course.sections])
+  const letters = useMemo(() => sectionLetterOrder(course.sections), [course.sections])
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR')
@@ -40,7 +38,7 @@ export function DictionaryScreen({ course }: Props) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Kelime veya anlam yaz"
       />
-      <div className="letter-row">
+      <div className="letter-grid">
         {['Tümü', ...letters].map((item) => (
           <button
             key={item}

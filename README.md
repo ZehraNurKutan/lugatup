@@ -10,6 +10,7 @@ Duolingo temposunda eski kelimeleri öğreten web uygulaması. Kelime kaynağı 
 - Zayıf kelimeler için pratik
 - Aranabilir sözlük
 - İlerleme tarayıcıda saklanır
+- Günlük ezber kelimeleri kayıtlı e-posta adresine gönderilir
 
 ## Kurulum
 
@@ -19,7 +20,16 @@ npm run prepare-data
 npm run dev
 ```
 
-Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır.
+Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır. `npm run dev` hem arayüzü hem de günlük mail sunucusunu başlatır.
+
+## Günlük e-posta
+
+1. `.env.example` dosyasını `.env` olarak kopyala.
+2. SMTP bilgilerini yaz. Gmail için uygulama şifresi gerekir.
+3. Profil veya karşılama ekranından e-posta adresini kaydet.
+4. Sunucu her gün `DAILY_EMAIL_HOUR` saatinden sonra listeyi gönderir.
+
+SMTP yoksa uygulama listeyi hazırlar ve önizleme üretir; gerçek gelen kutusuna düşmesi için SMTP gerekir.
 
 ## Veri
 
