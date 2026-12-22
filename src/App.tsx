@@ -1,0 +1,190 @@
+import { useEffect, useState } from 'react'
+import { BottomNav } from './components/BottomNav'
+import { SideNav } from './components/SideNav'
+import { TopBar } from './components/TopBar'
+import { buildCourse, lessonWords } from './lib/course'
+import { buildLessonExercises, buildPracticeExercises, weakWordIds } from './lib/exercises'
+import { playComplete } from './lib/sounds'
+import { CompleteScreen } from './screens/CompleteScreen'
+import { DictionaryScreen } from './screens/DictionaryScreen'
+import { FailScreen } from './screens/FailScreen'
+import { LearnPath } from './screens/LearnPath'
+import { LessonScreen } from './screens/LessonScreen'
+import { Onboarding } from './screens/Onboarding'
+import { PracticeScreen } from './screens/PracticeScreen'
+import { ProfileScreen } from './screens/ProfileScreen'
+import {
+  applyStudyRewards,
+  loadProgress,
+  recordAnswer,
+  recordPracticeAnswer,
+  restoreHeartWithGems,
+  saveProgress,
+  setDailyGoal,
+} from './store/progress'
+import type { Course, DailyGoal, Exercise, LessonResult, Progress, TabId, Word } from './types'
+
+type Mode = 'home' | 'lesson' | 'complete' | 'fail'
+
+export default function App() {
+  const [course, setCourse] = useState<Course | null>(null)
+  const [error, setError] = useState('')
+  const [progress, setProgress] = useState<Progress>(() => loadProgress())
+  const [tab, setTab] = useState<TabId>('learn')
+  const [mode, setMode] = useState<Mode>('home')
+  const [practice, setPractice] = useState(false)
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [result, setResult] = useState<LessonResult | null>(null)
+
+  useEffect(() => {
+    fetch('/data/words.json')
+      .then((res) => {
+        if (!res.ok) throw new Error('Kelime listesi yüklenemedi')
+        return res.json() as Promise<Word[]>
+      })
+      .then((words) => setCourse(buildCourse(words)))
+      .catch((err: Error) => setError(err.message))
+    window.speechSynthesis?.getVoices()
+  }, [])
+
+  useEffect(() => {
+    saveProgress(progress)
+  }, [progress])
+
+  function update(next: Progress | ((prev: Progress) => Progress)) {
+    setProgress(next)
+  }
+
+  function startLesson(lessonId: string) {
+    if (!course) return
+    if (progress.hearts <= 0) {
+      setMode('fail')
+      return
+    }
+    const lesson = course.lessonMap[lessonId]
+    setPractice(false)
+    setActiveLessonId(lessonId)
+    setExercises(buildLessonExercises(course, lesson))
+    setMode('lesson')
+  }
+
+  function startPractice() {
+    if (!course) return
+    const ids = weakWordIds(course, progress.wordStats)
+    setPractice(true)
+    setActiveLessonId(null)
+    setExercises(buildPracticeExercises(course, ids))
+    setMode('lesson')
+  }
+
+  function finishLesson(correct: number, total: number) {
+    const perfect = total > 0 && correct === total
+    const xp = practice ? 8 : perfect ? 15 : 10
+    setProgress((prev) => applyStudyRewards(prev, xp, activeLessonId, practice))
+    playComplete()
+    setResult({
+      lessonId: activeLessonId ?? 'practice',
+      xp,
+      correct,
+      total,
+      perfect,
+      practice,
+    })
+    setMode('complete')
+  }
+
+  if (error) {
+    return <div className="boot-screen">Bir sorun oluştu: {error}</div>
+  }
+
+  if (!course) {
+    return <div className="boot-screen">LugatUp hazırlanıyor…</div>
+  }
+
+  if (!progress.onboarded) {
+    return (
+      <Onboarding
+        onDone={(goal: DailyGoal) => {
+          update(setDailyGoal(progress, goal))
+        }}
+      />
+    )
+  }
+
+  if (mode === 'lesson') {
+    const lesson = activeLessonId ? course.lessonMap[activeLessonId] : null
+    const title = practice ? 'Pratik' : lesson ? `${lesson.title} dersi` : 'Ders'
+    return (
+      <LessonScreen
+        title={title}
+        exercises={exercises}
+        hearts={progress.hearts}
+        practice={practice}
+        onExit={() => setMode('home')}
+        onAnswer={(wordId, correct) => {
+          setProgress((prev) =>
+            practice ? recordPracticeAnswer(prev, wordId, correct) : recordAnswer(prev, wordId, correct),
+          )
+        }}
+        onFinish={finishLesson}
+        onFail={() => setMode('fail')}
+      />
+    )
+  }
+
+  if (mode === 'complete' && result) {
+    return (
+      <CompleteScreen
+        result={result}
+        onContinue={() => {
+          setMode('home')
+          setTab(result.practice ? 'practice' : 'learn')
+        }}
+      />
+    )
+  }
+
+  if (mode === 'fail') {
+    return (
+      <FailScreen
+        gems={progress.gems}
+        onPractice={() => {
+          setMode('home')
+          setTab('practice')
+        }}
+        onBuy={() => {
+          const next = restoreHeartWithGems(progress)
+          if (next) {
+            update(next)
+            setMode('home')
+          }
+        }}
+        onExit={() => setMode('home')}
+      />
+    )
+  }
+
+  return (
+    <div className="app-shell">
+      <SideNav tab={tab} onChange={setTab} />
+      <div className="app-main">
+        <TopBar progress={progress} />
+        <main className="app-content">
+          {tab === 'learn' && (
+            <LearnPath course={course} progress={progress} onStart={startLesson} />
+          )}
+          {tab === 'practice' && (
+            <PracticeScreen course={course} progress={progress} onStart={startPractice} />
+          )}
+          {tab === 'dictionary' && <DictionaryScreen course={course} />}
+          {tab === 'profile' && <ProfileScreen course={course} progress={progress} />}
+        </main>
+        <BottomNav tab={tab} onChange={setTab} />
+      </div>
+      <span className="sr-only">
+        {course.lessons.length} ders, {lessonWords(course, course.lessons[0]).length} kelimelik turlar
+      </span>
+    </div>
+  )
+}
